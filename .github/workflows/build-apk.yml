@@ -1,0 +1,45 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang alat build Android
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
+
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: bash build.sh
+
+      - name: Simpan APK sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fati-X-Vid-apk
+          path: build/Fati-X-Vid.apk
+
+      - name: Terbitkan di halaman Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v1.0.${{ github.run_number }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" build/Fati-X-Vid.apk --clobber
+          else
+            gh release create "$tag" build/Fati-X-Vid.apk \
+              --title "Fati-X Vid ${tag#v}" \
+              --notes "Unduh Fati-X-Vid.apk di bawah, lalu buka file itu di HP Android untuk menginstal." \
+              --target "$GITHUB_SHA"
+          fi
